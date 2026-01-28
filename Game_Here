@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Dodge Game</title>
+
+<style>
+body {
+    margin: 0;
+    background: #000;
+    font-family: Arial;
+    overflow: hidden;
+    color: white;
+}
+
+#menu, #gameOver {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 10;
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 10px;
+}
+
+#game {
+    width: 400px;
+    height: 600px;
+    margin: auto;
+    background: #111;
+    position: relative;
+    border: 3px solid white;
+    overflow: hidden;
+}
+
+#player {
+    width: 50px;
+    height: 50px;
+    background: cyan;
+    position: absolute;
+    bottom: 10px;
+    left: 175px;
+    border-radius: 10px;
+}
+
+.fall {
+    width: 35px;
+    height: 35px;
+    background: red;
+    position: absolute;
+    top: -40px;
+    border-radius: 50%;
+}
+
+.bullet {
+    width: 6px;
+    height: 15px;
+    background: yellow;
+    position: absolute;
+}
+
+#ui {
+    text-align: center;
+    padding: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+    <h1>🎮 ULTIMATE DODGE 🎮</h1>
+    <button onclick="startGame()">▶ BẮT ĐẦU</button>
+</div>
+
+<div id="gameOver" style="display:none;">
+    <h1>💀 GAME OVER</h1>
+    <p id="finalScore"></p>
+    <button onclick="location.reload()">🔁 CHƠI LẠI</button>
+</div>
+
+<div id="ui">
+❤️ <span id="hp">3</span> |
+⭐ <span id="score">0</span> |
+🏆 <span id="high">0</span>
+</div>
+
+<div id="game">
+    <div id="player"></div>
+</div>
+
+<audio id="shoot" src="https://assets.mixkit.co/sfx/preview/mixkit-short-laser-gun-shot-1670.mp3"></audio>
+<audio id="boom" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-explosion-2759.mp3"></audio>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+
+let x = 175, score = 0, hp = 3, speed = 4;
+let playing = false;
+let high = localStorage.getItem("high") || 0;
+document.getElementById("high").innerText = high;
+
+// === START ===
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    playing = true;
+}
+
+// === MOVE ===
+document.addEventListener("keydown", e => {
+    if (!playing) return;
+    if (e.key === "ArrowLeft") x -= 20;
+    if (e.key === "ArrowRight") x += 20;
+    if (e.key === " ") shoot();
+    x = Math.max(0, Math.min(350, x));
+    player.style.left = x + "px";
+});
+
+// === SHOOT ===
+function shoot() {
+    const sfx = document.getElementById("shoot");
+    sfx.currentTime = 0;
+    sfx.play();
+
+    const b = document.createElement("div");
+    b.className = "bullet";
+    b.style.left = x + 22 + "px";
+    b.style.top = "520px";
+    game.appendChild(b);
+
+    let y = 520;
+    const bi = setInterval(() => {
+        y -= 10;
+        b.style.top = y + "px";
+
+        document.querySelectorAll(".fall").forEach(f => {
+            if (
+                y < f.offsetTop + 35 &&
+                y > f.offsetTop &&
+                parseInt(b.style.left) > f.offsetLeft &&
+                parseInt(b.style.left) < f.offsetLeft + 35
+            ) {
+                explode(f.offsetLeft, f.offsetTop);
+                f.remove();
+                b.remove();
+                clearInterval(bi);
+                score++;
+                document.getElementById("score").innerText = score;
+            }
+        });
+
+        if (y < 0) {
+            clearInterval(bi);
+            b.remove();
+        }
+    }, 20);
+}
+
+// === EXPLOSION ===
+function explode(x, y) {
+    const boom = document.getElementById("boom");
+    boom.currentTime = 0;
+    boom.play();
+}
+
+// === FALL ===
+function spawn() {
+    if (!playing) return;
+    const f = document.createElement("div");
+    f.className = "fall";
+    f.style.left = Math.random() * 360 + "px";
+    game.appendChild(f);
+
+    let y = -40;
+    const fi = setInterval(() => {
+        if (!playing) {
+            clearInterval(fi);
+            return;
+        }
+        y += speed;
+        f.style.top = y + "px";
+
+        if (
+            y > 500 &&
+            f.offsetLeft < x + 50 &&
+            f.offsetLeft + 35 > x
+        ) {
+            f.remove();
+            clearInterval(fi);
+            hp--;
+            document.getElementById("hp").innerText = hp;
+            if (hp <= 0) endGame();
+        }
+
+        if (y > 600) {
+            f.remove();
+            clearInterval(fi);
+            score++;
+            document.getElementById("score").innerText = score;
+            if (score % 10 === 0) speed++;
+        }
+    }, 20);
+}
+
+// === GAME OVER ===
+function endGame() {
+    playing = false;
+    if (score > high) {
+        localStorage.setItem("high", score);
+    }
+    document.getElementById("finalScore").innerText = "Điểm: " + score;
+    document.getElementById("gameOver").style.display = "flex";
+}
+
+setInterval(spawn, 800);
+</script>
+
+</body>
+</html>
